@@ -1,6 +1,13 @@
 import { SECONDARY_QUESTION_CONFIG } from "@/lib/data/categories";
+import { matchProducts } from "@/lib/matching/matchProducts";
 import { RequirementSlots } from "@/types";
-import { extractSlotsWithLLM, hasConfiguredLLMProvider } from "./llm";
+import {
+  answerInProgressQuestion,
+  answerQuestionWithLLM,
+  extractSlotsWithLLM,
+  hasConfiguredLLMProvider,
+  localizeReply,
+} from "./llm";
 import { parseMessage } from "./parseMessage";
 
 export interface AssistantTurn {
@@ -48,7 +55,8 @@ export function greeting(): AssistantTurn {
  */
 export async function advanceConversation(
   userText: string,
-  slots: RequirementSlots
+  slots: RequirementSlots,
+  stockOverrides: Record<string, number> = {}
 ): Promise<{ slots: RequirementSlots; turn: AssistantTurn }> {
   let extracted: Partial<RequirementSlots>;
 
@@ -65,7 +73,57 @@ export async function advanceConversation(
   // capacity while extracting a newly mentioned lift height), which would
   // otherwise make the assistant repeat itself.
   const changed = diffFromPrevious(slots, extracted);
-  return { slots: merged, turn: nextQuestion(merged, changed) };
+
+  // What the deterministic flow would say next regardless of whether a
+  // question is also present — computed once so both the question-handling
+  // branch and the plain fallback below use the exact same phrasing.
+  const pending = nextQuestion(merged, changed);
+
+  // The customer asked something — whether or not the same message also
+  // answered a pending slot (e.g. "no special requirements, but is it in
+  // stock?"). Engage with the question instead of silently dropping it,
+  // at whatever point in the conversation it happens.
+  if (looksLikeQuestion(userText)) {
+    if (pending.done) {
+      // We already have (or now have, thanks to this message) ranked
+      // recommendations — ground an honest answer in them.
+      const matches = matchProducts(merged, stockOverrides);
+      const answer = await answerQuestionWithLLM(userText, matches);
+      return { slots: merged, turn: { text: answer, done: true } };
+    }
+
+    // Not enough info yet — blend an answer to the question together with
+    // whatever `pending.text` already says (which may itself acknowledge
+    // new information just provided), rather than dropping one or the
+    // other. Falls through to the deterministic line below if no LLM is
+    // configured or every provider fails.
+    const answer = await answerInProgressQuestion(userText, pending.text);
+    if (answer) {
+      return { slots: merged, turn: { text: answer, quickReplies: pending.quickReplies, done: false } };
+    }
+  }
+
+  // The deterministic flow decided what to say — adapt it to the customer's
+  // own language/style (Hindi, Hinglish, English, ...) rather than always
+  // answering in English regardless of how they wrote to us. Keeps the
+  // exact same meaning; falls back to the English original if no LLM is
+  // configured or every provider fails.
+  if (hasConfiguredLLMProvider()) {
+    const localized = await localizeReply(userText, pending.text);
+    if (localized) {
+      return { slots: merged, turn: { ...pending, text: localized } };
+    }
+  }
+
+  return { slots: merged, turn: pending };
+}
+
+function looksLikeQuestion(text: string): boolean {
+  return (
+    /\?/.test(text) ||
+    /\b(which|what|why|how|better|best|worth|recommend|difference|should i)\b/i.test(text) ||
+    /\b(kaun\s*sa|kaunsa|konsa|kaunsi|kya|kaise|kitna|sahi|accha|behtar|batao|suggest|lena chahiye)\b/i.test(text)
+  );
 }
 
 function diffFromPrevious(

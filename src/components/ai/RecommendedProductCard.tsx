@@ -17,10 +17,13 @@ export function RecommendedProductCard({
   match,
   selected,
   onToggleCompare,
+  onAddToCart,
 }: {
   match: MatchResult;
   selected: boolean;
   onToggleCompare: (productId: string) => void;
+  /** Called after the item is added to cart — lets the caller have the assistant react to the choice. */
+  onAddToCart?: (match: MatchResult) => void;
 }) {
   const { addItem } = useCart();
   const { showToast } = useToast();
@@ -96,6 +99,7 @@ export function RecommendedProductCard({
             onClick={() => {
               addItem(product);
               showToast(`${product.name} added to cart`);
+              onAddToCart?.(match);
             }}
           >
             Add to Cart

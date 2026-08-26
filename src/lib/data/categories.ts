@@ -47,6 +47,31 @@ export const CATEGORIES: Category[] = [
   { slug: "electric-winches", name: "Electric Winches", iconFamily: "winch" },
 ];
 
+/**
+ * Real-world "what goes with this" pairings, so the AI can point to
+ * genuinely-stocked complementary products (e.g. a sling to rig onto a
+ * chain hoist) instead of vaguely suggesting accessories we can't back
+ * with real catalogue data.
+ */
+export const COMPLEMENTARY_CATEGORIES: Partial<Record<CategorySlug, CategorySlug[]>> = {
+  "manual-chain-hoists": ["chain-lifting-slings", "lifting-clamps"],
+  "ratchet-lever-hoists": ["chain-lifting-slings", "lifting-clamps"],
+  "combined-manual-chain-hoists": ["chain-lifting-slings", "lifting-clamps"],
+  "air-hoists": ["chain-lifting-slings", "lifting-clamps"],
+  "electric-chain-hoists": ["chain-lifting-slings", "cable-festoon-system"],
+  "cable-festoon-system": ["electric-chain-hoists"],
+  "pump-lifting-chains": ["chain-lifting-slings"],
+  "lifting-jacks": ["hydraulic-hand-pumps"],
+  "hydraulic-lifting": ["hydraulic-hand-pumps"],
+  "hydraulic-puller-kits": ["hydraulic-hand-pumps"],
+  "hydraulic-lifting-cylinders": ["hydraulic-hand-pumps"],
+  "hydraulic-hand-pumps": ["hydraulic-lifting-cylinders", "hydraulic-puller-kits"],
+  "chain-lifting-slings": ["manual-chain-hoists", "lifting-clamps"],
+  "manhole-cover-lifters": ["lifting-clamps"],
+  "lifting-clamps": ["chain-lifting-slings"],
+  "electric-winches": ["chain-lifting-slings"],
+};
+
 export function getCategory(slug: CategorySlug): Category {
   const found = CATEGORIES.find((c) => c.slug === slug);
   if (!found) throw new Error(`Unknown category slug: ${slug}`);

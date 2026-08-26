@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useInventory } from "@/context/InventoryContext";
+import { adviseOnChoice } from "@/lib/ai/advice";
 import { ChatMessage, MatchResult, RequirementSlots } from "@/types";
 
 interface AISearchResponse {
@@ -83,5 +84,10 @@ export function useAISearchChat(initialCategory?: string) {
     void start();
   }
 
-  return { messages, slots, matches, loading, start, sendMessage, reset };
+  /** Called the moment a customer adds a recommended product to cart — the assistant reacts like a real shopkeeper would. */
+  function adviseOnAddToCart(chosen: MatchResult) {
+    pushAssistantMessage(adviseOnChoice(chosen, matches));
+  }
+
+  return { messages, slots, matches, loading, start, sendMessage, reset, adviseOnAddToCart };
 }

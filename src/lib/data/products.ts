@@ -1,3 +1,4 @@
+import { CategorySlug, COMPLEMENTARY_CATEGORIES } from "@/lib/data/categories";
 import { Product } from "@/types";
 
 /**
@@ -1038,6 +1039,12 @@ export function getProductByHandle(handle: string): Product | undefined {
 
 export function getProductsByCategory(slug: string): Product[] {
   return PRODUCTS.filter((p) => p.category === slug);
+}
+
+/** Real, in-catalogue products from categories that naturally pair with the given one — see COMPLEMENTARY_CATEGORIES. */
+export function getComplementaryProducts(categorySlug: CategorySlug, limit = 3): Product[] {
+  const relatedSlugs = COMPLEMENTARY_CATEGORIES[categorySlug] ?? [];
+  return relatedSlugs.flatMap((slug) => getProductsByCategory(slug).slice(0, 2)).slice(0, limit);
 }
 
 const FEATURED_IDS = ["mch-2t-5m-standard", "mch-2t-5m-heavyduty", "cmch-2t-5m"];

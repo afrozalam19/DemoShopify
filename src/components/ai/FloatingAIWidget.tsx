@@ -22,7 +22,7 @@ import { TypingIndicator } from "./TypingIndicator";
 export function FloatingAIWidget() {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
-  const { messages, matches, loading, start, sendMessage, reset } = useAISearchChat();
+  const { messages, matches, loading, start, sendMessage, reset, adviseOnAddToCart } = useAISearchChat();
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -81,7 +81,7 @@ export function FloatingAIWidget() {
                 <div className="space-y-2 pt-1">
                   <p className="text-xs font-semibold text-graphite-muted">Best Matches for You</p>
                   {matches.map((match) => (
-                    <MiniRecommendationCard key={match.product.id} match={match} />
+                    <MiniRecommendationCard key={match.product.id} match={match} onAddToCart={adviseOnAddToCart} />
                   ))}
                   <Link
                     href="/ai-search"
@@ -135,7 +135,7 @@ export function FloatingAIWidget() {
   );
 }
 
-function MiniRecommendationCard({ match }: { match: MatchResult }) {
+function MiniRecommendationCard({ match, onAddToCart }: { match: MatchResult; onAddToCart: (match: MatchResult) => void }) {
   const { addItem } = useCart();
   const { showToast } = useToast();
   const { product, rank, stockQuantity, availability } = match;
@@ -164,6 +164,7 @@ function MiniRecommendationCard({ match }: { match: MatchResult }) {
         onClick={() => {
           addItem(product);
           showToast(`${product.name} added to cart`);
+          onAddToCart(match);
         }}
       >
         Add

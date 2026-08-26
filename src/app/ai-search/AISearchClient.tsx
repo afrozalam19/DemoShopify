@@ -19,7 +19,7 @@ const MAX_COMPARE = 3;
 
 export function AISearchClient({ initialCategory }: { initialCategory?: string }) {
   const { overrides: stockOverrides } = useInventory();
-  const { messages, slots, matches, loading, start, sendMessage, reset } = useAISearchChat(initialCategory);
+  const { messages, slots, matches, loading, start, sendMessage, reset, adviseOnAddToCart } = useAISearchChat(initialCategory);
   const [compareIds, setCompareIds] = useState<string[]>([]);
   const [showComparison, setShowComparison] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -124,6 +124,7 @@ export function AISearchClient({ initialCategory }: { initialCategory?: string }
                     match={match}
                     selected={compareIds.includes(match.product.id)}
                     onToggleCompare={toggleCompare}
+                    onAddToCart={adviseOnAddToCart}
                   />
                 ))}
               </div>

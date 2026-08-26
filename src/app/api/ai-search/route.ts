@@ -47,7 +47,7 @@ export async function POST(req: NextRequest) {
   }
 
   const currentSlots = body.slots ?? {};
-  const { slots, turn } = await advanceConversation(body.message, currentSlots);
+  const { slots, turn } = await advanceConversation(body.message, currentSlots, stockOverrides);
   const matches = turn.done ? matchProducts(slots, stockOverrides) : [];
 
   return NextResponse.json({ slots, turn, matches });
